@@ -1,0 +1,31 @@
+@{var m=Calculation.Metrics;var many=Calculation.Resolution.Servers>1;}
+<div class="results-panel">
+@if(!Calculation.Stable){<p class="message warn">ρ ≥ 1: the queue keeps growing, so there are no steady-state values.@(many?"":" Try adding a server.")</p>}
+<div class="metrics key-row">
+ <MetricCard Key="true" Label="Waiting time in queue Wq" Value="@TimeFormat.Number(Convert(m.Wq))" Unit="@TimeFormat.Name(Unit).ToLowerInvariant()" />
+ <MetricCard Key="true" Label="Time in system W" Value="@TimeFormat.Number(Convert(m.W))" Unit="@TimeFormat.Name(Unit).ToLowerInvariant()" />
+</div>
+<div class="metrics cols-@(3+(m.P0.HasValue?1:0)+(m.ProbabilityWait.HasValue?1:0))">
+ <MetricCard Label="@(many?"Utilization ρ (each)":"Utilization ρ")" Value="@Pct(m.Rho)" Unit="busy">@if(m.Rho is {} rho){<span class="bar"><span style="width:@(Math.Clamp(rho*100,0,100).ToString("0.##",CultureInfo.InvariantCulture))%" class="@(rho>=1?"over":rho>=.85?"high":"")"></span></span>}</MetricCard>
+ <MetricCard Label="Queue length Lq" Value="@TimeFormat.Number(m.Lq)" Unit="customers" />
+ <MetricCard Label="In system L" Value="@TimeFormat.Number(m.L)" Unit="customers" />
+ @if(m.P0 is {} p0){<MetricCard Label="Empty system P0" Value="@Pct(p0)" Unit="of the time" />}
+ @if(m.ProbabilityWait is {} pw){<MetricCard Label="Must wait Pw" Value="@Pct(pw)" Unit="of arrivals" />}
+</div>
+<p class="hint method">Method: @MethodName(Calculation.MethodId)</p>
+</div>
+@code{
+ [Parameter,EditorRequired]public CalculationResponse Calculation{get;set;}=default!;[Parameter]public TimeUnit Unit{get;set;}
+ private double? Convert(double? seconds)=>seconds is null?null:TimeFormat.FromCanonical(seconds.Value,Unit);
+ private static string Pct(double? v)=>v.HasValue?(v.Value*100).ToString("0.##",CultureInfo.InvariantCulture)+"%":"—";
+ private static string MethodName(string id)=>id switch
+ {
+  "Mm1Exact"=>"M/M/1 formula, Lq = ρ²/(1−ρ)",
+  "Mg1PollaczekKhinchine"=>"Pollaczek–Khinchine formula",
+  "CourseGg1Approximation"=>"G/G/1 approximation",
+  "MmcErlangC"=>"M/M/c formula (Erlang C)",
+  "MgcAllenCunneen"=>"Allen–Cunneen approximation, Lq(M/M/c) · (1 + Cs²)/2",
+  "GgcAllenCunneen"=>"Allen–Cunneen approximation, Lq(M/M/c) · (Ca² + Cs²)/2",
+  _=>id
+ };
+}

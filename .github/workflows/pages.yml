@@ -1,0 +1,72 @@
+# Builds the app and publishes it to GitHub Pages on every push to main.
+# The whole app runs in the browser (Blazor WebAssembly), so Pages only needs the static files.
+# One-time setup by the repository owner: Settings → Pages → Source: "GitHub Actions".
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The build can read the code but cannot publish anything.
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+
+      - name: Run the tests
+        run: dotnet test QueueSimulator.Tests -c Release
+
+      - name: Publish the web app
+        run: dotnet publish QueueSimulator.Web -c Release -o publish
+
+      - name: Prepare the files for GitHub Pages
+        # Passed as a variable, never pasted into the script, so a name cannot run as a command.
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          case "$REPO_NAME" in (*[!A-Za-z0-9._-]*|"") echo "Unexpected repository name"; exit 1;; esac
+          # The site lives under /<repository name>/, not at the root.
+          sed -i "s|<base href=\"/\">|<base href=\"/$REPO_NAME/\">|" publish/wwwroot/index.html
+          grep -q "<base href=\"/$REPO_NAME/\">" publish/wwwroot/index.html
+          # Opening a page link directly (e.g. /simulator) loads the app, which then shows the right page.
+          cp publish/wwwroot/index.html publish/wwwroot/404.html
+          # Serve folders that start with "_" (Blazor's _framework folder).
+          touch publish/wwwroot/.nojekyll
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

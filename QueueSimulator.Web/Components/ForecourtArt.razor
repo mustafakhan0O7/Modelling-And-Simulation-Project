@@ -1,0 +1,39 @@
+@* Line drawing of the case study: cars (customers) queueing under a fuel-station canopy for the pumps (servers). Decorative. *@
+<figure class="forecourt-art" aria-hidden="true">
+ <svg viewBox="0 0 520 320" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+   <g id="fc-car">
+    <path d="M6 38 Q6 26 18 25 L30 24 L42 11 Q46 7 53 7 L84 7 Q91 7 95 12 L105 24 L114 26 Q122 28 122 37 L122 42 Q122 46 118 46 L10 46 Q6 46 6 42 Z" />
+    <path class="fc-glass" d="M46 23 L55 12 L70 12 L70 23 Z M75 23 L75 12 L88 12 L97 23 Z" />
+    <circle class="fc-wheel" cx="32" cy="46" r="10" /><circle class="fc-hub" cx="32" cy="46" r="3.5" />
+    <circle class="fc-wheel" cx="96" cy="46" r="10" /><circle class="fc-hub" cx="96" cy="46" r="3.5" />
+   </g>
+  </defs>
+  @* canopy *@
+  <path class="fc-line" d="M232 58 L508 58" />
+  <rect class="fc-canopy" x="232" y="34" width="276" height="30" rx="6" />
+  <rect class="fc-stripe" x="232" y="52" width="276" height="8" />
+  <path class="fc-line" d="M262 64 L262 262 M478 64 L478 262" />
+  @* pumps = servers *@
+  <g class="fc-pump" transform="translate(312 160)">
+   <rect width="46" height="102" rx="8" /><rect class="fc-screen" x="9" y="12" width="28" height="20" rx="3" />
+   <path class="fc-hose" d="M46 30 Q66 34 62 62 Q60 76 70 80" /><rect class="fc-nozzle" x="66" y="76" width="10" height="16" rx="2" />
+  </g>
+  <g class="fc-pump" transform="translate(410 160)">
+   <rect width="46" height="102" rx="8" /><rect class="fc-screen" x="9" y="12" width="28" height="20" rx="3" />
+   <path class="fc-hose" d="M46 30 Q66 34 62 62 Q60 76 70 80" /><rect class="fc-nozzle" x="66" y="76" width="10" height="16" rx="2" />
+  </g>
+  @* car being served, then the queue *@
+  <use href="#fc-car" class="fc-car served" transform="translate(198 206) scale(.92)" />
+  <use href="#fc-car" class="fc-car" transform="translate(96 214) scale(.8)" />
+  <use href="#fc-car" class="fc-car" transform="translate(6 220) scale(.72)" />
+  <path class="fc-ground" d="M0 266 L520 266" />
+  <path class="fc-dash" d="M20 290 L500 290" />
+  @* marker annotations *@
+  <text class="fc-note" x="64" y="180">customers, λ</text>
+  <path class="fc-arrow" d="M112 186 q8 14 2 26 m-6 -7 l6 7 l5 -8" />
+  <text class="fc-note" x="370" y="128">servers, c</text>
+  <path class="fc-arrow" d="M392 134 q-6 12 -40 22 m7 -8 l-7 8 l9 3" />
+  <text class="fc-note small" x="300" y="306">service time μ at the pump</text>
+ </svg>
+</figure>

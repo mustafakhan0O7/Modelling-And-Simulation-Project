@@ -1,0 +1,29 @@
+@inherits LayoutComponentBase
+<header class="topbar">
+    <a class="brand" href="" aria-label="forecourt, home">
+        @* Brand mark: a fuel nozzle with a drop. *@
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+            <path class="logo-body" d="M5 7 Q5 4 8 4 L18 4 Q21 4 21 7 L21 13 L26 17 Q28 18.5 28 21 L28 23" />
+            <path class="logo-body" d="M5 7 L5 13 Q5 15 8 15 L13 15 L11 22" />
+            <path class="logo-drop" d="M26 24 C26 24 22.5 28.2 22.5 30 a3.5 3.5 0 0 0 7 0 C29.5 28.2 26 24 26 24 Z" />
+        </svg>
+        <span class="brand-name">forecourt</span>
+    </a>
+    <nav aria-label="Main navigation">
+        <NavLink href="" Match="NavLinkMatch.All">Calculator</NavLink>
+        <NavLink href="simulator">Simulator</NavLink>
+        <NavLink href="formulas">Formulas</NavLink>
+    </nav>
+</header>
+<main>@Body</main>
+<footer class="case-study">
+    <div class="case-art"><ForecourtArt /><Sticker Kind="drop" /><Sticker Kind="clock" /></div>
+    <div class="case-copy">
+        <p class="case-line">every car is a customer.<br />every pump is a server.</p>
+        <div class="label-sticker">
+            <div><span>project</span><b>forecourt: queue simulation lab</b></div>
+            <div><span>course</span><b>modelling &amp; simulation</b></div>
+            <div><span>case study</span><b>PSO fuel station</b></div>
+        </div>
+    </div>
+</footer>

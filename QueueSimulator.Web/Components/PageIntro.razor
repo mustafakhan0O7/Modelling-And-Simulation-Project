@@ -1,0 +1,9 @@
+@* Page opener: the title and one line saying what to do. The controls follow straight after it. *@
+<section class="intro">
+ <h1>@Title</h1>
+ <p>@Lede</p>
+</section>
+@code{
+ [Parameter,EditorRequired]public string Title{get;set;}="";
+ [Parameter,EditorRequired]public string Lede{get;set;}="";
+}

@@ -1,0 +1,111 @@
+@page "/"
+@page "/calculator"
+@implements IDisposable
+@inject QueueState State
+@inject ExportService Export
+<PageTitle>forecourt — Calculator</PageTitle>
+<PageIntro Title="queue calculator" Lede="Choose a model, enter two mean times, and read the answer below." />
+<section class="band">
+ <div class="band-inner">
+  <div class="band-controls">
+   <div class="control">
+    <span class="control-label">Model</span>
+    <div class="pills" role="radiogroup" aria-label="Queue model">
+     @foreach(var model in Enum.GetValues<QueueModel>())
+     {
+      var on=!Auto&&State.Draft.Model==model;
+      <button type="button" role="radio" aria-checked="@(on?"true":"false")" class="@(on?"selected":"")" @onclick="()=>SelectModel(model)">@Name(model)</button>
+     }
+     <button type="button" role="radio" aria-checked="@(Auto?"true":"false")" class="@(Auto?"selected":"")" title="Detect the model from the chosen distributions" @onclick="SelectAuto">Auto</button>
+    </div>
+    <FieldHelp Text="@(InputHelp.Model+" Auto picks the model from the distributions you choose.")" />
+   </div>
+   <div class="control">
+    <span class="control-label">Servers c</span>
+    <div class="stepper">
+     <button type="button" aria-label="One server fewer" disabled="@(State.Draft.Servers<=1)" @onclick="()=>SetServers(State.Draft.Servers-1)">−</button>
+     <input @key="serversKey" type="number" min="1" max="@QueueNames.MaxServers" step="1" aria-label="Number of servers" value="@State.Draft.Servers" @onchange="ServersTyped" />
+     <button type="button" aria-label="One server more" disabled="@(State.Draft.Servers>=QueueNames.MaxServers)" @onclick="()=>SetServers(State.Draft.Servers+1)">+</button>
+    </div>
+    <FieldHelp Text="@InputHelp.Servers" />
+   </div>
+  </div>
+  @if(Auto){<p class="band-hint">Detected model: @(State.Resolution is {} detected?Name(detected.Model):"…")</p>}
+ </div>
+</section>
+
+<div class="page">
+ <div class="inputs-row">
+  <ProcessInputForm Title="Arrivals" Arrival="true" Input="State.Draft.Arrival" Resolved="State.Resolution?.Arrival" Entry="State.ArrivalEntry" EntryChanged="@(e=>State.ChangeEntry(true,e))" DistributionSelected="@(d=>State.SelectDistribution(true,d))" Distributions="@ArrivalDistributions" Changed="State.InputsChanged" />
+  <ProcessInputForm Title="Service" Input="State.Draft.Service" Resolved="State.Resolution?.Service" Entry="State.ServiceEntry" EntryChanged="@(e=>State.ChangeEntry(false,e))" DistributionSelected="@(d=>State.SelectDistribution(false,d))" Distributions="@ServiceDistributions" Changed="State.InputsChanged" />
+ </div>
+
+ <section class="card results" aria-label="Results" aria-live="polite">
+  <div class="results-head">
+   <div><h2>Results @if(ShowResults&&State.Calculation is {} shown){<span class="model-tag">@Name(shown.Resolution.Model,shown.Resolution.Servers)</span>}</h2></div>
+   <div class="results-tools">
+    @if(ShowResults){<div class="tabs" role="tablist" aria-label="Result views">@foreach(var tab in new[]{"Overview","Working"}){<button role="tab" aria-selected="@((State.Tab==tab)?"true":"false")" class="@(State.Tab==tab?"selected":"")" @onclick="()=>State.Tab=tab">@tab</button>}</div>}
+    <UnitSwitcher Value="State.DisplayUnit" ValueChanged="State.SetDisplayUnit" Label="Units" />
+   </div>
+  </div>
+
+  @if(State.Error is {} error){<p class="message error" role="alert">@error</p>}
+  else if(State.Resolution is {CalculationReady:false} r&&!State.Resolving)
+  {
+   <div class="message">
+    @if(r.Issues.Count>0){<strong>Check these inputs</strong><ul>@foreach(var issue in r.Issues){<li>@issue.Message</li>}</ul>}
+    else{<strong>A few more values are needed</strong><ul>@foreach(var m in r.MissingAlternatives){<li>@m</li>}</ul>}
+   </div>
+  }
+  else if(State.Calculation is {} c)
+  {
+   <div class="@(Busy?"dim":"")">
+    @if(State.Tab=="Overview")
+    {
+     <div class="overview">
+
+      <ResultsPanel Calculation="c" Unit="State.DisplayUnit" />
+     </div>
+    }
+    else{<div class="working-view"><DerivedParametersPanel Resolution="c.Resolution" /><h3>Steps</h3><ol class="working">@foreach(var step in c.Steps){<li>@step</li>}</ol><h3>Assumptions</h3><ul class="plain">@foreach(var item in c.Assumptions){<li>@item</li>}</ul></div>}
+    <div class="exports"><button class="link" @onclick="()=>Export.Summary(State)">Download CSV</button></div>
+   </div>
+  }
+  else{<p class="hint">Calculating…</p>}
+ </section>
+</div>
+@code{
+ [SupplyParameterFromQuery(Name="mode")]public string? Mode{get;set;}
+ private ResolutionResponse? autoCalculatedFor;
+ protected override async Task OnInitializedAsync(){State.Changed+=Refresh;if(Mode=="distribution")State.Draft.SetupMode=SetupMode.DistributionWise;await State.Initialize();}
+ private void Refresh()=>_ = InvokeAsync(async ()=>{StateHasChanged();await AutoCalculate();});
+ /// <summary>Calculates once for each new, valid resolution, so results follow the inputs without a button.</summary>
+ private async Task AutoCalculate()
+ {
+  if(State.Resolution is not {CalculationReady:true} r||State.Resolving||State.Calculating||ReferenceEquals(r,autoCalculatedFor))return;
+  autoCalculatedFor=r;await State.Calculate();
+ }
+ private bool ShowResults=>State.Error is null&&State.Resolution is not {CalculationReady:false}&&State.Calculation is not null;
+ private bool Busy=>State.Resolving||State.Calculating||State.Stale;
+ private bool Auto=>State.Draft.SetupMode==SetupMode.DistributionWise;
+ private string Name(QueueModel m)=>QueueNames.Model(m,State.Draft.Servers);
+ private static string Name(QueueModel m,int c)=>QueueNames.Model(m,c);
+ private async Task SelectModel(QueueModel model)
+ {
+  if(!Auto&&State.Draft.Model==model)return;
+  State.Draft.SetupMode=SetupMode.ModelWise;State.Draft.Model=model;State.EnsureDistributionChoices();await State.InputsChanged();
+ }
+ private async Task SelectAuto(){if(Auto)return;State.Draft.SetupMode=SetupMode.DistributionWise;State.EnsureDistributionChoices();await State.InputsChanged();}
+ private async Task SetServers(int c){c=Math.Clamp(c,1,QueueNames.MaxServers);if(c==State.Draft.Servers)return;State.Draft.Servers=c;await State.InputsChanged();}
+ /// <summary>A typed value that is not a whole number from 1 to the maximum is corrected; a new key redraws the box with the value really used.</summary>
+ private int serversKey;
+ private Task ServersTyped(ChangeEventArgs e)
+ {
+  var ok=int.TryParse(e.Value?.ToString(),out var typed);var c=ok?Math.Clamp(typed,1,QueueNames.MaxServers):State.Draft.Servers;
+  if(!ok||c!=typed)serversKey++;
+  return SetServers(c);
+ }
+ private IReadOnlyList<DistributionKind> ArrivalDistributions=>CourseDistributionPolicy.Allowed(State.Draft.SetupMode,State.Draft.Model,true);
+ private IReadOnlyList<DistributionKind> ServiceDistributions=>CourseDistributionPolicy.Allowed(State.Draft.SetupMode,State.Draft.Model,false,State.Draft.Arrival.Distribution);
+ public void Dispose()=>State.Changed-=Refresh;
+}

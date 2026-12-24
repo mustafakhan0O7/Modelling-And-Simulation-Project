@@ -1,0 +1,15 @@
+@* A decorative sticker: flat fill, dark outline, placed at a slight rotation by CSS. *@
+<span class="sticker sticker-@Kind" aria-hidden="true">
+ @if(Kind=="drop")
+ {
+  <svg viewBox="0 0 48 60"><path d="M24 3 C24 3 5 26 5 38 a19 19 0 0 0 38 0 C43 26 24 3 24 3 Z" /><path class="shine" d="M15 38 a9 9 0 0 0 7 9" /></svg>
+ }
+ else
+ {
+  <svg viewBox="0 0 56 60"><rect class="crown" x="22" y="2" width="12" height="7" rx="2" /><circle cx="28" cy="34" r="23" /><path class="hands" d="M28 20 L28 34 L38 40" /></svg>
+ }
+</span>
+@code{
+ /// <summary>drop or clock.</summary>
+ [Parameter]public string Kind{get;set;}="drop";
+}
